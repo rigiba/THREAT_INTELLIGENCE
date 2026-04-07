@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ransomware Intelligence · Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #05070d;
+      --bg2: #080c14;
+      --card: #0a0f1c;
+      --card2: #0d1425;
+      --border: #1a2540;
+      --border2: #243050;
+      --accent: #00d4ff;
+      --accent2: #ff3c3c;
+      --accent3: #f5a623;
+      --accent4: #4cff91;
+      --text: #c8d8f0;
+      --text2: #6a7fa8;
+      --text3: #3a4d72;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+      overflow-x: hidden
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(0, 212, 255, .022)1px, transparent 1px), linear-gradient(90deg, rgba(0, 212, 255, .022)1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1
+    }
+
+    /* ══ HEADER ══════════════════════════════════════════════════════════════════ */
+    header {
+      padding: 24px 40px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      background: linear-gradient(180deg, rgba(0, 212, 255, .05)0%, transparent 100%)
+    }
+
+    .hl {
+      display: flex;
+      flex-direction: column;
+      gap: 4px
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap
+    }
+
+    .bdg {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      padding: 3px 9px;
+      border: 1px solid;
+      text-transform: uppercase
+    }
+
+    .bdg-r {
+      color: var(--accent2);
+      border-color: var(--accent2);
+      background: rgba(255, 60, 60, .08)
+    }
+
+    .bdg-b {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: rgba(0, 212, 255, .07)
+    }
+
+    .bdg-g {
+      color: var(--accent4);
+      border-color: var(--accent4);
+      background: rgba(76, 255, 145, .07)
+    }
+
+    h1 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-size: 34px;
+      letter-spacing: 1px;
+      line-height: 1;
+      color: #fff
+    }
+
+    h1 span {
+      color: var(--accent)
+    }
+
+    .sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text2);
+      letter-spacing: 1px;
+      margin-top: 4px
+    }
+
+    .hr-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px
+    }
+
+    .live-ind {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--accent4)
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: var(--accent4);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+      box-shadow: 0 0 8px var(--accent4)
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1)
+      }
+
+      50% {
+        opacity: .3;
+        transform: scale(.8)
+      }
+    }
+
+    #ts,
+    #last-up {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text3)
+    }
+
+    /* ══ CONTROL BAR ═════════════════════════════════════════════════════════════ */
+    .ctrl-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 16px 40px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2)
+    }
+
+    .ctrl-lbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--text3);
+      text-transform: uppercase;
+      white-space: nowrap
+    }
+
+    .csel-wrap {
+      position: relative
+    }
+
+    select.csel {
+      background: var(--card);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      padding: 8px 34px 8px 12px;
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      min-width: 230px;
+      transition: border-color .2s
+    }
+
+    select.csel:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(0, 212, 255, .18)
+    }
+
+    .csel-arr {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text2);
+      pointer-events: none;
+      font-size: 10px
+    }
+
+    .btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      padding: 8px 18px;
+      cursor: pointer;
+      transition: all .2s;
+      text-transform: uppercase;
+      border: 1px solid;
+      white-space: nowrap
+    }
+
+    .btn:disabled {
+      opacity: .35;
+      cursor: not-allowed
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(0, 212, 255, .15), rgba(0, 212, 255, .05));
+      border-color: var(--accent);
+      color: var(--accent)
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: rgba(0, 212, 255, .22);
+      box-shadow: 0 0 14px rgba(0, 212, 255, .25)
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, rgba(76, 255, 145, .1), rgba(76, 255, 145, .03));
+      border-color: var(--accent4);
+      color: var(--accent4)
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(76, 255, 145, .17);
+      box-shadow: 0 0 12px rgba(76, 255, 145, .2)
+    }
+
+    .auto-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto
+    }
+
+    .auto-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text3);
+      transition: all .3s
+    }
+
+    .auto-dot.on {
+      background: var(--accent4);
+      animation: pulse 2s ease-in-out infinite;
+      box-shadow: 0 0 6px var(--accent4)
+    }
+
+    #auto-lbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      color: var(--text3);
+      letter-spacing: 1px
+    }
+
+    input[type=checkbox] {
+      accent-color: var(--accent4);
+      cursor: pointer;
+      width: 13px;
+      height: 13px
+    }
+
+    .auto-check-lbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      color: var(--text3);
+      cursor: pointer;
+      letter-spacing: 1px
+    }
+
+    .src-tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      color: var(--text3);
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      letter-spacing: 1px
+    }
+
+    .src-tag span {
+      color: var(--accent3)
+    }
+
+    /* ══ LOADING OVERLAY ═════════════════════════════════════════════════════════ */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 13, .9);
+      z-index: 9999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      backdrop-filter: blur(5px)
+    }
+
+    #overlay.on {
+      display: flex
+    }
+
+    .spinner {
+      width: 46px;
+      height: 46px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .75s linear infinite
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .ov-title {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 3px;
+      text-transform: uppercase
+    }
+
+    .ov-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text3);
+      letter-spacing: 1px
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px
+    }
+
+    .step {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text3);
+      padding-left: 16px;
+      position: relative
+    }
+
+    .step::before {
+      content: '▷';
+      position: absolute;
+      left: 0;
+      color: var(--border2)
+    }
+
+    .step.active {
+      color: var(--accent)
+    }
+
+    .step.active::before {
+      content: '▶';
+      color: var(--accent)
+    }
+
+    .step.done {
+      color: var(--accent4)
+    }
+
+    .step.done::before {
+      content: '✓';
+      color: var(--accent4)
+    }
+
+    /* ══ KPI ═════════════════════════════════════════════════════════════════════ */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1px;
+      border-bottom: 1px solid var(--border);
+      background: var(--border)
+    }
+
+    .kpi {
+      background: var(--card);
+      padding: 20px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+      overflow: hidden;
+      transition: background .2s
+    }
+
+    .kpi::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .3s
+    }
+
+    .kpi:hover {
+      background: var(--card2)
+    }
+
+    .kpi:hover::after {
+      transform: scaleX(1)
+    }
+
+    .kpi-lbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--text3);
+      text-transform: uppercase
+    }
+
+    .kv {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1;
+      color: #fff
+    }
+
+    .kv.red {
+      color: var(--accent2);
+      text-shadow: 0 0 20px rgba(255, 60, 60, .4)
+    }
+
+    .kv.blue {
+      color: var(--accent);
+      text-shadow: 0 0 20px rgba(0, 212, 255, .35)
+    }
+
+    .kv.gold {
+      color: var(--accent3);
+      text-shadow: 0 0 20px rgba(245, 166, 35, .35)
+    }
+
+    .kv.green {
+      color: var(--accent4);
+      text-shadow: 0 0 20px rgba(76, 255, 145, .35)
+    }
+
+    .kv.sm {
+      font-size: 22px;
+      color: #fff
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text2);
+      font-weight: 300
+    }
+
+    /* ══ FILTER BAR ══════════════════════════════════════════════════════════════ */
+    .fbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      background: var(--bg2);
+      border: 1px solid var(--border)
+    }
+
+    .flbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--text3);
+      text-transform: uppercase;
+      margin-right: 4px
+    }
+
+    select.f,
+    input.f {
+      background: var(--card);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      padding: 6px 12px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color .2s
+    }
+
+    select.f:hover,
+    input.f:hover,
+    select.f:focus,
+    input.f:focus {
+      border-color: var(--accent)
+    }
+
+    input.f {
+      width: 210px
+    }
+
+    input.f::placeholder {
+      color: var(--text3)
+    }
+
+    .btn-reset {
+      background: rgba(255, 60, 60, .07);
+      border: 1px solid rgba(255, 60, 60, .22);
+      color: var(--accent2);
+      padding: 6px 13px;
+      cursor: pointer;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 1px
+    }
+
+    .fc {
+      margin-left: auto;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text3)
+    }
+
+    #fc-n {
+      color: var(--accent)
+    }
+
+    /* ══ MAIN GRID ═══════════════════════════════════════════════════════════════ */
+    .main {
+      padding: 24px 40px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px
+    }
+
+    .full {
+      grid-column: 1/-1
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 22px;
+      position: relative;
+      overflow: hidden
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: .3
+    }
+
+    .ch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px
+    }
+
+    .ct {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text2)
+    }
+
+    .cn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--accent);
+      border: 1px solid rgba(0, 212, 255, .25);
+      padding: 2px 8px
+    }
+
+    .cw {
+      position: relative;
+      width: 100%
+    }
+
+    /* ══ HEATMAP ═════════════════════════════════════════════════════════════════ */
+    .hmw {
+      overflow-x: auto
+    }
+
+    .hmg {
+      display: grid;
+      gap: 3px;
+      min-width: 700px
+    }
+
+    .hmh {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      color: var(--text3);
+      text-align: center;
+      padding: 4px 2px;
+      letter-spacing: 1px
+    }
+
+    .hmy {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text2);
+      display: flex;
+      align-items: center;
+      padding-right: 8px
+    }
+
+    .hmc {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      cursor: pointer;
+      transition: all .2s;
+      border: 1px solid transparent;
+      position: relative
+    }
+
+    .hmc:hover {
+      border-color: var(--accent);
+      z-index: 2;
+      transform: scale(1.09)
+    }
+
+    .hmt {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card2);
+      border: 1px solid var(--border2);
+      padding: 4px 9px;
+      font-size: 10px;
+      white-space: nowrap;
+      z-index: 20;
+      pointer-events: none;
+      color: #fff
+    }
+
+    .hmc:hover .hmt {
+      display: block
+    }
+
+    .leg {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 12px
+    }
+
+    .leg-i {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text2)
+    }
+
+    .leg-d {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px
+    }
+
+    /* ══ TREND BARS ══════════════════════════════════════════════════════════════ */
+    .tr-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 7px
+    }
+
+    .tr-lbl {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px;
+      color: var(--text2);
+      width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex-shrink: 0
+    }
+
+    .tr-out {
+      flex: 1;
+      height: 18px;
+      background: rgba(255, 255, 255, .025);
+      border: 1px solid var(--border);
+      overflow: hidden
+    }
+
+    .tr-in {
+      height: 100%;
+      transition: width .8s cubic-bezier(.16, 1, .3, 1)
+    }
+
+    .tr-n {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--text);
+      width: 26px;
+      text-align: right;
+      flex-shrink: 0
+    }
+
+    /* ══ TABLE ═══════════════════════════════════════════════════════════════════ */
+    .tw {
+      overflow-x: auto;
+      max-height: 430px;
+      overflow-y: auto
+    }
+
+    .tw::-webkit-scrollbar {
+      width: 4px;
+      height: 4px
+    }
+
+    .tw::-webkit-scrollbar-track {
+      background: var(--bg)
+    }
+
+    .tw::-webkit-scrollbar-thumb {
+      background: var(--border2)
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 2
+    }
+
+    th {
+      background: var(--bg2);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text3);
+      padding: 9px 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--border2);
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none
+    }
+
+    th:hover {
+      color: var(--accent)
+    }
+
+    td {
+      padding: 8px 13px;
+      border-bottom: 1px solid rgba(26, 37, 64, .5);
+      font-size: 12px;
+      vertical-align: middle;
+      white-space: nowrap
+    }
+
+    tr:hover td {
+      background: rgba(0, 212, 255, .03)
+    }
+
+    .tag {
+      display: inline-block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 1px;
+      padding: 2px 7px;
+      border-radius: 2px;
+      text-transform: uppercase;
+      font-weight: 600
+    }
+
+    .tg {
+      background: rgba(0, 212, 255, .1);
+      color: var(--accent);
+      border: 1px solid rgba(0, 212, 255, .25)
+    }
+
+    .ts {
+      background: rgba(76, 255, 145, .08);
+      color: var(--accent4);
+      border: 1px solid rgba(76, 255, 145, .2)
+    }
+
+    .tp {
+      background: rgba(255, 60, 60, .1);
+      color: var(--accent2);
+      border: 1px solid rgba(255, 60, 60, .25)
+    }
+
+    .vn {
+      color: #fff;
+      font-weight: 500;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .dc {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      color: var(--text2)
+    }
+
+    .nd {
+      text-align: center;
+      padding: 36px;
+      color: var(--text3);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px
+    }
+
+    .new-badge {
+      display: inline-block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 8px;
+      background: rgba(255, 60, 60, .15);
+      color: var(--accent2);
+      border: 1px solid rgba(255, 60, 60, .4);
+      padding: 1px 5px;
+      margin-left: 6px;
+      letter-spacing: 1px;
+      animation: newpulse 2s ease-in-out infinite
+    }
+
+    @keyframes newpulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .35
+      }
+    }
+
+    /* ══ TOAST ═══════════════════════════════════════════════════════════════════ */
+    #toast {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 18px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      z-index: 9000;
+      max-width: 400px;
+      line-height: 1.6
+    }
+
+    #toast.err {
+      display: block;
+      background: rgba(255, 60, 60, .12);
+      border: 1px solid rgba(255, 60, 60, .4);
+      color: var(--accent2)
+    }
+
+    #toast.ok {
+      display: block;
+      background: rgba(76, 255, 145, .1);
+      border: 1px solid rgba(76, 255, 145, .35);
+      color: var(--accent4)
+    }
+
+    /* ══ RESPONSIVE ═══════════════════════════════════════════════════════════════ */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg)
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 3px
+    }
+
+    @media(max-width:960px) {
+      .kpi-row {
+        grid-template-columns: repeat(3, 1fr)
+      }
+
+      .main {
+        grid-template-columns: 1fr;
+        padding: 14px
+      }
+
+      header,
+      .ctrl-bar {
+        padding: 16px
+      }
+
+      h1 {
+        font-size: 24px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <!-- LOADING OVERLAY -->
+    <div id="overlay">
+      <div class="spinner"></div>
+      <div class="ov-title">Obteniendo inteligencia en vivo…</div>
+      <div class="ov-sub" id="ov-country"></div>
+      <div class="steps">
+        <div class="step" id="s1">Conectando con ransomware.live</div>
+        <div class="step" id="s2">Extrayendo víctimas y grupos</div>
+        <div class="step" id="s3">Clasificando sectores industriales</div>
+        <div class="step" id="s4">Generando visualizaciones</div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast"></div>
+
+    <!-- HEADER -->
+    <header>
+      <div class="hl">
+        <div class="badges">
+          <span class="bdg bdg-r">⚠ THREAT INTEL - [RG]</span>
+          <span class="bdg bdg-b">RANSOMWARE.LIVE</span>
+          <span class="bdg bdg-g" id="src-mode-badge">● DATOS PRECARGADOS · CO</span>
+        </div>
+        <h1>RANSOMWARE <span id="h-country">COLOMBIA</span> INTELLIGENCE</h1>
+        <div class="sub" id="h-sub">// FUENTE: RANSOMWARE.LIVE/MAP/CO · ACTUALIZACIÓN EN VIVO</div>
+      </div>
+      <div class="hr-right">
+        <div class="live-ind">
+          <div class="dot"></div> SISTEMA ACTIVO
+        </div>
+        <div id="ts"></div>
+        <div id="last-up"></div>
+      </div>
+    </header>
+
+    <!-- CONTROL BAR -->
+    <div class="ctrl-bar">
+      <span class="ctrl-lbl">País ▸</span>
+      <div class="csel-wrap">
+        <select class="csel" id="csel">
+          <optgroup label="── América Latina ──">
+            <option value="CO" data-name="Colombia" selected>🇨🇴 Colombia</option>
+            <option value="MX" data-name="México">🇲🇽 México</option>
+            <option value="BR" data-name="Brasil">🇧🇷 Brasil</option>
+            <option value="AR" data-name="Argentina">🇦🇷 Argentina</option>
+            <option value="CL" data-name="Chile">🇨🇱 Chile</option>
+            <option value="PE" data-name="Perú">🇵🇪 Perú</option>
+            <option value="EC" data-name="Ecuador">🇪🇨 Ecuador</option>
+            <option value="VE" data-name="Venezuela">🇻🇪 Venezuela</option>
+            <option value="UY" data-name="Uruguay">🇺🇾 Uruguay</option>
+            <option value="PY" data-name="Paraguay">🇵🇾 Paraguay</option>
+            <option value="BO" data-name="Bolivia">🇧🇴 Bolivia</option>
+            <option value="CR" data-name="Costa Rica">🇨🇷 Costa Rica</option>
+            <option value="PA" data-name="Panamá">🇵🇦 Panamá</option>
+            <option value="DO" data-name="Rep. Dominicana">🇩🇴 Rep. Dominicana</option>
+            <option value="GT" data-name="Guatemala">🇬🇹 Guatemala</option>
+            <option value="HN" data-name="Honduras">🇭🇳 Honduras</option>
+            <option value="SV" data-name="El Salvador">🇸🇻 El Salvador</option>
+          </optgroup>
+          <optgroup label="── Norteamérica ──">
+            <option value="US" data-name="Estados Unidos">🇺🇸 Estados Unidos</option>
+            <option value="CA" data-name="Canadá">🇨🇦 Canadá</option>
+          </optgroup>
+          <optgroup label="── Europa ──">
+            <option value="GB" data-name="Reino Unido">🇬🇧 Reino Unido</option>
+            <option value="DE" data-name="Alemania">🇩🇪 Alemania</option>
+            <option value="FR" data-name="Francia">🇫🇷 Francia</option>
+            <option value="ES" data-name="España">🇪🇸 España</option>
+            <option value="IT" data-name="Italia">🇮🇹 Italia</option>
+            <option value="NL" data-name="Países Bajos">🇳🇱 Países Bajos</option>
+            <option value="PT" data-name="Portugal">🇵🇹 Portugal</option>
+            <option value="CH" data-name="Suiza">🇨🇭 Suiza</option>
+            <option value="SE" data-name="Suecia">🇸🇪 Suecia</option>
+            <option value="PL" data-name="Polonia">🇵🇱 Polonia</option>
+          </optgroup>
+          <optgroup label="── Asia / Oceanía ──">
+            <option value="AU" data-name="Australia">🇦🇺 Australia</option>
+            <option value="IN" data-name="India">🇮🇳 India</option>
+            <option value="JP" data-name="Japón">🇯🇵 Japón</option>
+            <option value="SG" data-name="Singapur">🇸🇬 Singapur</option>
+            <option value="KR" data-name="Corea del Sur">🇰🇷 Corea del Sur</option>
+          </optgroup>
+        </select>
+        <span class="csel-arr">▾</span>
+      </div>
+
+      <button class="btn btn-primary" id="btn-fetch" onclick="fetchLive()">⬡ ACTUALIZAR EN VIVO</button>
+      <button class="btn btn-secondary" id="btn-refresh" onclick="fetchLive()">↻ REFRESCAR</button>
+
+      <div class="auto-wrap">
+        <div class="auto-dot" id="auto-dot"></div>
+        <span id="auto-lbl">AUTO: OFF</span>
+        <input type="checkbox" id="auto-chk" onchange="toggleAuto()">
+        <label for="auto-chk" class="auto-check-lbl">10 min</label>
+      </div>
+
+      <div class="src-tag">FUENTE: <span id="src-url">RANSOMWARE.LIVE/MAP/CO</span></div>
+    </div>
+
+    <!-- KPI ROW -->
+    <div class="kpi-row">
+      <div class="kpi"><span class="kpi-lbl">Total Víctimas</span><span class="kv red" id="kpi-total">110</span><span
+          class="kpi-sub">Registros confirmados</span></div>
+      <div class="kpi"><span class="kpi-lbl">Grupos Activos</span><span class="kv blue" id="kpi-groups">—</span><span
+          class="kpi-sub">Bandas únicas</span></div>
+      <div class="kpi"><span class="kpi-lbl">Sectores</span><span class="kv gold" id="kpi-sectors">—</span><span
+          class="kpi-sub">Industrias comprometidas</span></div>
+      <div class="kpi"><span class="kpi-lbl">Año más activo</span><span class="kv green" id="kpi-year">—</span><span
+          class="kpi-sub">Mayor actividad</span></div>
+      <div class="kpi"><span class="kpi-lbl">Grupo líder</span><span class="kv sm" id="kpi-top">—</span><span
+          class="kpi-sub">Mayor # de víctimas</span></div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div style="padding:20px 40px 0">
+      <div class="fbar">
+        <span class="flbl">Filtros ▸</span>
+        <select class="f" id="f-year">
+          <option value="">Todos los años</option>
+        </select>
+        <select class="f" id="f-group">
+          <option value="">Todos los grupos</option>
+        </select>
+        <select class="f" id="f-sector">
+          <option value="">Todos los sectores</option>
+        </select>
+        <input type="text" class="f" id="f-q" placeholder="Buscar víctima o grupo...">
+        <button class="btn-reset" onclick="resetFilters()">✕ RESET</button>
+        <div class="fc">MOSTRANDO: <span id="fc-n">—</span></div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="main">
+
+      <div class="card">
+        <div class="ch"><span class="ct">⬡ Ataques por Grupo</span><span class="cn" id="cn-g">—</span></div>
+        <div class="cw" style="height:310px"><canvas id="cGroups"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">◈ Distribución por Sector</span><span class="cn" id="cn-s">—</span></div>
+        <div class="cw" style="height:310px"><canvas id="cSectors"></canvas></div>
+      </div>
+
+      <div class="card full">
+        <div class="ch"><span class="ct">◎ Evolución Temporal — Ataques por Año</span><span class="cn"
+            id="cn-y">—</span></div>
+        <div class="cw" style="height:210px"><canvas id="cYears"></canvas></div>
+      </div>
+
+      <div class="card full">
+        <div class="ch"><span class="ct">▣ Mapa de Calor — Mes × Año</span></div>
+        <div class="hmw" id="hmWrap"></div>
+        <div class="leg" id="hmLeg"></div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">▲ Ranking de Grupos</span></div>
+        <div id="rGroups" style="max-height:310px;overflow-y:auto;padding-right:4px"></div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span class="ct">▲ Ranking de Sectores</span></div>
+        <div id="rSectors" style="max-height:310px;overflow-y:auto;padding-right:4px"></div>
+      </div>
+
+      <div class="card full">
+        <div class="ch"><span class="ct">◐ Distribución Mensual (acumulada)</span></div>
+        <div class="cw" style="height:210px"><canvas id="cMonths"></canvas></div>
+      </div>
+
+      <div class="card full">
+        <div class="ch"><span class="ct">☰ Tabla de Víctimas</span><span class="cn" id="cn-t">—</span></div>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortTable('name')">VÍCTIMA ↕</th>
+                <th onclick="sortTable('group')">GRUPO ↕</th>
+                <th onclick="sortTable('sector')">SECTOR ↕</th>
+                <th onclick="sortTable('date')">FECHA ↕</th>
+                <th onclick="sortTable('year')">AÑO ↕</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /* ══════════════════════════════════════════════════════════════════
+       DATOS COLOMBIA — PRECARGADOS (110 registros · 2021–2026)
+       Se usan inmediatamente; "ACTUALIZAR EN VIVO" los reemplaza con
+       datos frescos directamente desde ransomware.live
+    ══════════════════════════════════════════════════════════════════ */
+    const CO_DATA = [
+      { name: "Enviaseo ESP", group: "Qilin", sector: "Sector Público", date: "2026-03-19" },
+      { name: "Sider Center SAS", group: "Lockbit5", sector: "Manufactura", date: "2026-03-30" },
+      { name: "Gerleinco", group: "Thegentlemen", sector: "Transporte/Logística", date: "2026-03-06" },
+      { name: "Sus Insumos S.A.S", group: "Vect", sector: "Servicios Empresariales", date: "2026-02-25" },
+      { name: "Induherzig SAS", group: "Qilin", sector: "Manufactura", date: "2026-02-24" },
+      { name: "La Sevillanita", group: "Lockbit5", sector: "Transporte/Logística", date: "2026-02-23" },
+      { name: "SOS Ltda", group: "Lockbit5", sector: "Servicios Empresariales", date: "2026-02-14" },
+      { name: "Disuelas JC SAS", group: "Tengu", sector: "Manufactura", date: "2026-01-26" },
+      { name: "Autofinanciera", group: "Thegentlemen", sector: "Servicios Financieros", date: "2026-01-20" },
+      { name: "Grupo Roa", group: "Tengu", sector: "Construcción", date: "2026-01-16" },
+      { name: "Granos y Cereales Colombia", group: "Lynx", sector: "Agricultura/Alimentos", date: "2026-01-05" },
+      { name: "SeguriAmericas", group: "Safepay", sector: "Servicios Empresariales", date: "2025-12-17" },
+      { name: "BK Colombia", group: "Stormous", sector: "No Identificado", date: "2025-12-08" },
+      { name: "Rama Judicial", group: "Killsec", sector: "Sector Público", date: "2025-11-27" },
+      { name: "Interoil", group: "Clop", sector: "Energía", date: "2025-11-21" },
+      { name: "Adesur SAS", group: "Safepay", sector: "Servicios Empresariales", date: "2025-11-18" },
+      { name: "Com. Nacional Servicio Civil", group: "Kazu", sector: "Sector Público", date: "2025-11-11" },
+      { name: "Defensoría del Pueblo", group: "Kazu", sector: "Sector Público", date: "2025-11-11" },
+      { name: "Americana de Colchones", group: "Stormous", sector: "Manufactura", date: "2025-10-27" },
+      { name: "Alquería", group: "Qilin", sector: "Agricultura/Alimentos", date: "2025-10-14" },
+      { name: "Ditransa", group: "Qilin", sector: "Transporte/Logística", date: "2025-10-14" },
+      { name: "Termotasajero", group: "Sinobi", sector: "Energía", date: "2025-10-08" },
+      { name: "Grupo Bocel", group: "Qilin", sector: "Agricultura/Alimentos", date: "2025-09-25" },
+      { name: "Armonia Medical SAS", group: "Thegentlemen", sector: "Salud", date: "2025-09-17" },
+      { name: "Kandeo", group: "Thegentlemen", sector: "Servicios Financieros", date: "2025-09-09" },
+      { name: "JN Aceros", group: "Thegentlemen", sector: "Manufactura", date: "2025-09-09" },
+      { name: "GoTelemedicina", group: "Killsec", sector: "Salud", date: "2025-09-06" },
+      { name: "Construseñales S.A.", group: "Desolator", sector: "Construcción", date: "2025-09-01" },
+      { name: "Construcciones Sala", group: "Desolator", sector: "Construcción", date: "2025-08-30" },
+      { name: "Justicia Penal Militar", group: "Gunra", sector: "Sector Público", date: "2025-08-18" },
+      { name: "Ferrocortes", group: "Qilin", sector: "Manufactura", date: "2025-08-06" },
+      { name: "Harinera del Valle", group: "Sarcoma", sector: "Agricultura/Alimentos", date: "2025-08-06" },
+      { name: "Lince Comercial", group: "Incransom", sector: "Telecomunicaciones", date: "2025-07-24" },
+      { name: "PDC Cobranzas Beta", group: "Qilin", sector: "Servicios Financieros", date: "2025-07-30" },
+      { name: "Rama Judicial Colombia", group: "Nova", sector: "Sector Público", date: "2025-07-03" },
+      { name: "RepreMundo", group: "Imncrew", sector: "Servicios Empresariales", date: "2025-06-14" },
+      { name: "Columbia TI", group: "Bert", sector: "Tecnología", date: "2025-06-05" },
+      { name: "Zeus Tecnología", group: "Worldleaks", sector: "Tecnología", date: "2025-06-04" },
+      { name: "Los Olivos Ibagué", group: "Safepay", sector: "Servicios al Consumidor", date: "2025-05-29" },
+      { name: "Corantioquia", group: "Hunters", sector: "Sector Público", date: "2025-05-27" },
+      { name: "IYCSA", group: "Braincipher", sector: "No Identificado", date: "2025-05-05" },
+      { name: "Iris Neofinanciera", group: "Crypto24", sector: "Servicios Financieros", date: "2025-04-08" },
+      { name: "Retycol", group: "Safepay", sector: "No Identificado", date: "2025-03-30" },
+      { name: "ICVC - Inst. Cardiovascular", group: "Babuk2", sector: "Salud", date: "2025-03-29" },
+      { name: "Coopertruni", group: "Arcusmedia", sector: "Transporte/Logística", date: "2025-03-19" },
+      { name: "Los Olivos Cali", group: "Safepay", sector: "Servicios al Consumidor", date: "2025-03-11" },
+      { name: "Domina Entrega Total", group: "Akira", sector: "Transporte/Logística", date: "2025-03-14" },
+      { name: "Clínica del Meta", group: "Medusalocker", sector: "Salud", date: "2025-02-28" },
+      { name: "DCaro Solutions", group: "Ransomhub", sector: "Tecnología", date: "2025-03-08" },
+      { name: "IDPE.CO", group: "Clop", sector: "Tecnología", date: "2025-02-27" },
+      { name: "Gilcar", group: "Ransomhub", sector: "Servicios Financieros", date: "2025-02-20" },
+      { name: "Morris Group", group: "Clop", sector: "Servicios Financieros", date: "2025-02-12" },
+      { name: "Easycom", group: "Akira", sector: "Telecomunicaciones", date: "2025-02-04" },
+      { name: "Alfa", group: "Akira", sector: "No Identificado", date: "2025-02-04" },
+      { name: "Nuevo Hospital de Bocagrande", group: "Babuk2", sector: "Salud", date: "2025-01-27" },
+      { name: "La Mundial de Seguros", group: "Babuk2", sector: "Servicios Financieros", date: "2025-01-27" },
+      { name: "Industrial de Alimentos", group: "Babuk2", sector: "Agricultura/Alimentos", date: "2025-01-27" },
+      { name: "Aquamanaesp", group: "Funksec", sector: "Sector Público", date: "2025-01-17" },
+      { name: "Technotouch", group: "Funksec", sector: "Tecnología", date: "2025-01-04" },
+      { name: "Proexequiales Resurgir", group: "Safepay", sector: "Servicios al Consumidor", date: "2025-01-15" },
+      { name: "Clínica CES", group: "Qilin", sector: "Salud", date: "2025-01-14" },
+      { name: "La Mejor Pasteurizadora", group: "Lockbit3", sector: "Agricultura/Alimentos", date: "2025-01-13" },
+      { name: "La Mundial de Seguros (Funksec A)", group: "Funksec", sector: "Servicios Financieros", date: "2024-12-13" },
+      { name: "La Mundial de Seguros (Funksec B)", group: "Funksec", sector: "Servicios Financieros", date: "2024-12-13" },
+      { name: "Facilcréditos", group: "Ransomhub", sector: "Servicios Financieros", date: "2024-11-27" },
+      { name: "Thomas Greg & Sons", group: "Akira", sector: "Manufactura", date: "2024-11-29" },
+      { name: "ViralPitch", group: "Killsec", sector: "Tecnología", date: "2024-11-21" },
+      { name: "LiquiTech", group: "Killsec", sector: "Tecnología", date: "2024-11-20" },
+      { name: "Arango Billboard", group: "Meow", sector: "Servicios Empresariales", date: "2024-10-21" },
+      { name: "Transtec SAS", group: "Orca", sector: "Servicios Empresariales", date: "2024-10-04" },
+      { name: "Corantioquia (Meow)", group: "Meow", sector: "Sector Público", date: "2024-10-01" },
+      { name: "Nuevo Hospital Bocagrande (LB3)", group: "Lockbit3", sector: "Salud", date: "2024-09-12" },
+      { name: "Inst. Cardiovascular del Cesar", group: "Meow", sector: "Salud", date: "2024-08-31" },
+      { name: "Instadriver", group: "Killsec", sector: "Tecnología", date: "2024-08-22" },
+      { name: "Altipal", group: "Dragonforce", sector: "Servicios al Consumidor", date: "2024-05-13" },
+      { name: "Gold RH SAS", group: "Arcusmedia", sector: "Servicios Empresariales", date: "2024-05-15" },
+      { name: "[Redactado]", group: "Cloak", sector: "No Identificado", date: "2024-05-04" },
+      { name: "Thinkadam", group: "Spacebears", sector: "Tecnología", date: "2024-04-29" },
+      { name: "EEBP Bajo Putumayo", group: "Ransomhub", sector: "Energía", date: "2024-04-16" },
+      { name: "EEBPSA", group: "Ransomhub", sector: "Energía", date: "2024-06-04" },
+      { name: "Hozzify", group: "Ransomhub", sector: "Tecnología", date: "2024-03-08" },
+      { name: "Dismogas", group: "Stormous", sector: "Energía", date: "2024-03-04" },
+      { name: "Totto", group: "Lockbit3", sector: "Manufactura", date: "2024-05-09" },
+      { name: "FEPCO Zona Franca", group: "Knight", sector: "No Identificado", date: "2024-02-04" },
+      { name: "Champion", group: "Lockbit3", sector: "Transporte/Logística", date: "2024-02-15" },
+      { name: "Talentum Temporal SAS", group: "Noescape", sector: "Servicios Empresariales", date: "2023-11-24" },
+      { name: "Jahesh Innovation", group: "Arvinclub", sector: "Tecnología", date: "2023-10-14" },
+      { name: "STI Company", group: "Arvinclub", sector: "Tecnología", date: "2023-08-23" },
+      { name: "Protactics", group: "Noescape", sector: "Servicios Empresariales", date: "2023-07-12" },
+      { name: "Transprensa", group: "8base", sector: "Transporte/Logística", date: "2023-06-12" },
+      { name: "Mario Hernández", group: "Lockbit3", sector: "Manufactura", date: "2023-06-06" },
+      { name: "Fiduagraria", group: "Medusa", sector: "Servicios Financieros", date: "2023-05-27" },
+      { name: "Fiduagraria GOV", group: "Lockbit3", sector: "Servicios Financieros", date: "2023-05-26" },
+      { name: "Ambitco Private Banking", group: "Alphv", sector: "Servicios Financieros", date: "2023-07-26" },
+      { name: "Grupo Nutresa", group: "Lockbit3", sector: "Agricultura/Alimentos", date: "2023-04-24" },
+      { name: "Chemilab", group: "Clop", sector: "Salud", date: "2023-03-23" },
+      { name: "Medellín (Alcaldía)", group: "Lockbit3", sector: "Sector Público", date: "2023-02-06" },
+      { name: "Takamiya", group: "Lockbit3", sector: "Manufactura", date: "2023-01-07" },
+      { name: "UniSalle", group: "Clop", sector: "Educación", date: "2023-01-04" },
+      { name: "EPM Medellín", group: "Alphv", sector: "Energía", date: "2023-07-26" },
+      { name: "Emtelco", group: "Qilin", sector: "Telecomunicaciones", date: "2023-05-05" },
+      { name: "Universidad Piloto", group: "Alphv", sector: "Educación", date: "2023-07-26" },
+      { name: "Independence", group: "Lockbit3", sector: "No Identificado", date: "2022-09-14" },
+      { name: "Quintal", group: "Lockbit3", sector: "No Identificado", date: "2022-09-14" },
+      { name: "Caracol TV", group: "Hive", sector: "Telecomunicaciones", date: "2022-05-30" },
+      { name: "Anasia", group: "Lockbit2", sector: "No Identificado", date: "2022-04-09" },
+      { name: "Aquazzura", group: "Lockbit2", sector: "Manufactura", date: "2022-03-26" },
+      { name: "Cachibi", group: "Lockbit2", sector: "No Identificado", date: "2022-03-12" },
+      { name: "Verisilicon", group: "Lockbit2", sector: "Tecnología", date: "2022-02-24" },
+      { name: "AFCX", group: "Arvinclub", sector: "No Identificado", date: "2021-11-28" },
+    ];
+
+    /* ══════════════════════════════════════════════════════════════════
+       STATE
+    ══════════════════════════════════════════════════════════════════ */
+    let RAW = CO_DATA.map(r => ({ ...r, year: r.date.slice(0, 4), isNew: false }));
+    let filtered = [...RAW];
+    let sortCol = 'date', sortDir = -1;
+    let charts = {};
+    let autoInterval = null;
+    let currentCode = 'CO';
+    let currentName = 'Colombia';
+    let currentCountryCode = 'CO';
+    let prevNameSet = new Set(CO_DATA.map(r => r.name.toLowerCase()));
+
+    /* ══════════════════════════════════════════════════════════════════
+       CLOCK & BOOT
+    ══════════════════════════════════════════════════════════════════ */
+    function tick() {
+      document.getElementById('ts').textContent =
+        new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' }) + ' COT';
+    }
+    tick(); setInterval(tick, 1000);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('last-up').textContent =
+        '↑ PRECARGADO · ' + new Date().toLocaleDateString('es-CO');
+      populateFilters();
+      applyFilters();
+      ['f-year', 'f-group', 'f-sector'].forEach(id =>
+        document.getElementById(id).addEventListener('change', applyFilters));
+      document.getElementById('f-q').addEventListener('input', applyFilters);
+    });
+
+    /* ══════════════════════════════════════════════════════════════════
+       FETCH LIVE
+    ══════════════════════════════════════════════════════════════════ */
+    async function fetchLive() {
+      const sel = document.getElementById('csel');
+      currentCode = sel.value;
+      currentName = sel.options[sel.selectedIndex].dataset.name || currentCode;
+      const url = `https://www.ransomware.live/map/${currentCode}`;
+
+      showOverlay(currentName);
+      setStep(1);
+
+      if (currentCountryCode !== currentCode) {
+        prevNameSet = new Set();
+        currentCountryCode = currentCode;
+      }
+
+      try {
+        setStep(2);
+
+        const resp = await fetch("https://data.ransomware.live/posts.json");
+        if (!resp.ok) throw new Error(`Error HTTP: ${resp.status}`);
+        setStep(3);
+
+        const data = await resp.json();
+        const allPosts = Array.isArray(data) ? data : [];
+
+        // Filtrar por país
+        const countryPosts = allPosts.filter(r => (r.country || '').toUpperCase() === currentCode.toUpperCase());
+
+        if (countryPosts.length === 0) {
+          throw new Error('Sin resultados para este país.');
+        }
+
+        setStep(4);
+
+        const sectorMap = {
+          "Manufacturing": "Manufactura",
+          "Construction": "Construcción",
+          "Transportation and Logistics": "Transporte/Logística",
+          "Technology": "Tecnología",
+          "Health Care": "Salud",
+          "Financial Services": "Servicios Financieros",
+          "Government": "Sector Público",
+          "Education": "Educación",
+          "Business Services": "Servicios Empresariales",
+          "Consumer Services": "Servicios al Consumidor",
+          "Energy": "Energía",
+          "Telecommunications": "Telecomunicaciones",
+          "Agriculture and Food": "Agricultura/Alimentos",
+          "Hospitality": "Hostelería/Turismo",
+          "Unknown": "No Identificado"
+        };
+
+        function translateSector(act) {
+          if (!act) return "No Identificado";
+          if (sectorMap[act]) return sectorMap[act];
+          return act;
+        }
+
+        // Detectar nuevas entradas
+        const normalized = countryPosts.map(r => {
+          const name = String(r.post_title || 'Desconocido').trim();
+          return {
+            name,
+            group: String(r.group_name || 'Desconocido').trim(),
+            sector: translateSector(r.activity),
+            date: normDate(r.published ? String(r.published).split(' ')[0] : null),
+            year: String(r.published || '').slice(0, 4) || new Date().getFullYear().toString(),
+            isNew: prevNameSet.size > 0 && !prevNameSet.has(name.toLowerCase())
+          };
+        }).filter(r => r.name && r.group);
+
+        const newCount = normalized.filter(r => r.isNew).length;
+        prevNameSet = new Set(normalized.map(r => r.name.toLowerCase()));
+        RAW = normalized;
+
+        // Update UI labels
+        document.getElementById('h-country').textContent = currentName.toUpperCase();
+        document.getElementById('h-sub').textContent = `// FUENTE: RANSOMWARE.LIVE/MAP/${currentCode} · DATOS EN VIVO`;
+        document.getElementById('src-url').textContent = `RANSOMWARE.LIVE/MAP/${currentCode}`;
+        const badge = document.getElementById('src-mode-badge');
+        badge.textContent = `● LIVE · ${currentCode}`;
+        badge.style.cssText = 'color:var(--accent4);border-color:var(--accent4);background:rgba(76,255,145,.07)';
+        document.getElementById('last-up').textContent =
+          '↑ LIVE: ' + new Date().toLocaleTimeString('es-CO', { timeZone: 'America/Bogota' });
+        document.getElementById('btn-refresh').style.display = 'inline-block';
+
+        populateFilters();
+        applyFilters();
+        hideOverlay();
+
+        showToast(
+          newCount > 0
+            ? `✓ ${RAW.length} víctimas · ${newCount} NUEVA${newCount > 1 ? 'S' : ''} detectada${newCount > 1 ? 's' : ''}`
+            : `✓ ${RAW.length} víctimas cargadas · Sin nuevas entradas`,
+          'ok'
+        );
+
+      } catch (err) {
+        hideOverlay();
+        showToast('⚠ ' + err.message, 'err');
+        console.error(err);
+      }
+    }
+
+    function normDate(d) {
+      if (!d) return new Date().toISOString().slice(0, 10);
+      const s = String(d).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const p = new Date(s);
+      return isNaN(p) ? new Date().toISOString().slice(0, 10) : p.toISOString().slice(0, 10);
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       AUTO REFRESH
+    ══════════════════════════════════════════════════════════════════ */
+    function toggleAuto() {
+      const on = document.getElementById('auto-chk').checked;
+      document.getElementById('auto-dot').classList.toggle('on', on);
+      document.getElementById('auto-lbl').textContent = on ? 'AUTO: ON' : 'AUTO: OFF';
+      if (autoInterval) clearInterval(autoInterval);
+      if (on) autoInterval = setInterval(fetchLive, 10 * 60 * 1000);
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       OVERLAY / TOAST
+    ══════════════════════════════════════════════════════════════════ */
+    function showOverlay(name) {
+      document.getElementById('overlay').classList.add('on');
+      document.getElementById('ov-country').textContent = '// ' + name.toUpperCase();
+      document.getElementById('btn-fetch').disabled = true;
+      document.getElementById('btn-refresh').disabled = true;
+      ['s1', 's2', 's3', 's4'].forEach(id => { const e = document.getElementById(id); e.classList.remove('active', 'done'); });
+    }
+    function hideOverlay() {
+      document.getElementById('overlay').classList.remove('on');
+      document.getElementById('btn-fetch').disabled = false;
+      document.getElementById('btn-refresh').disabled = false;
+    }
+    function setStep(n) {
+      for (let i = 1; i <= 4; i++) {
+        const e = document.getElementById('s' + i);
+        e.classList.remove('active', 'done');
+        if (i < n) e.classList.add('done');
+        else if (i === n) e.classList.add('active');
+      }
+    }
+    let toastTimer;
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.className = type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.className = '', 6000);
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       FILTERS
+    ══════════════════════════════════════════════════════════════════ */
+    function populateFilters() {
+      const years = [...new Set(RAW.map(d => d.year))].sort((a, b) => b - a);
+      const groups = [...new Set(RAW.map(d => d.group))].sort();
+      const sectors = [...new Set(RAW.map(d => d.sector))].sort();
+      const fy = document.getElementById('f-year');
+      fy.innerHTML = '<option value="">Todos los años</option>';
+      years.forEach(y => fy.innerHTML += `<option>${y}</option>`);
+      const fg = document.getElementById('f-group');
+      fg.innerHTML = '<option value="">Todos los grupos</option>';
+      groups.forEach(g => fg.innerHTML += `<option>${g}</option>`);
+      const fs = document.getElementById('f-sector');
+      fs.innerHTML = '<option value="">Todos los sectores</option>';
+      sectors.forEach(s => fs.innerHTML += `<option>${s}</option>`);
+    }
+    function applyFilters() {
+      const y = document.getElementById('f-year').value;
+      const g = document.getElementById('f-group').value;
+      const s = document.getElementById('f-sector').value;
+      const q = document.getElementById('f-q').value.toLowerCase();
+      filtered = RAW.filter(d =>
+        (!y || d.year === y) && (!g || d.group === g) && (!s || d.sector === s) &&
+        (!q || d.name.toLowerCase().includes(q) || d.group.toLowerCase().includes(q))
+      );
+      renderAll();
+    }
+    function resetFilters() {
+      ['f-year', 'f-group', 'f-sector'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('f-q').value = '';
+      applyFilters();
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       RENDER ALL
+    ══════════════════════════════════════════════════════════════════ */
+    function renderAll() { updateKPIs(); renderGroups(); renderSectors(); renderYears(); renderMonths(); renderHeatmap(); renderRankings(); renderTable(); }
+
+    /* KPIs */
+    function updateKPIs() {
+      const n = filtered.length, g = new Set(filtered.map(d => d.group)).size, s = new Set(filtered.map(d => d.sector)).size;
+      const yc = {}, gc2 = {};
+      filtered.forEach(d => { yc[d.year] = (yc[d.year] || 0) + 1; gc2[d.group] = (gc2[d.group] || 0) + 1; });
+      const ty = Object.entries(yc).sort((a, b) => b[1] - a[1])[0];
+      const tg = Object.entries(gc2).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById('kpi-total').textContent = n;
+      document.getElementById('kpi-groups').textContent = g;
+      document.getElementById('kpi-sectors').textContent = s;
+      document.getElementById('kpi-year').textContent = ty ? ty[0] : '—';
+      document.getElementById('kpi-top').textContent = tg ? tg[0] : '—';
+      document.getElementById('fc-n').textContent = n + ' registros';
+    }
+
+    /* Colors */
+    const PAL = ['#00d4ff', '#ff3c3c', '#4cff91', '#f5a623', '#a259ff', '#ff6b35', '#00ffcc',
+      '#ff4db8', '#87ceeb', '#ffd700', '#7fff00', '#ff69b4', '#00bfff', '#dc143c',
+      '#32cd32', '#ff8c00', '#9370db', '#20b2aa', '#ff6347', '#4169e1', '#00fa9a',
+      '#ffa07a', '#778899', '#dda0dd', '#90ee90', '#87cefa', '#f08080', '#98fb98'];
+    function gc(i, a = 1) {
+      const c = PAL[i % PAL.length];
+      if (a === 1) return c;
+      const r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16);
+      return `rgba(${r},${g},${b},${a})`;
+    }
+
+    Chart.defaults.color = '#6a7fa8';
+    Chart.defaults.borderColor = '#1a2540';
+    Chart.defaults.font.family = "'Share Tech Mono', monospace";
+    const TT = {
+      backgroundColor: '#0d1425', borderColor: '#243050', borderWidth: 1,
+      titleFont: { family: "'Share Tech Mono',monospace", size: 11 },
+      bodyFont: { family: "'Barlow',sans-serif", size: 12 }
+    };
+
+    function countBy(arr, key) { const c = {}; arr.forEach(d => c[d[key]] = (c[d[key]] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1]); }
+    function dc(k) { if (charts[k]) { charts[k].destroy(); delete charts[k]; } }
+
+    /* Charts */
+    function renderGroups() {
+      const data = countBy(filtered, 'group').slice(0, 15);
+      document.getElementById('cn-g').textContent = new Set(filtered.map(d => d.group)).size + ' grupos';
+      dc('g');
+      charts.g = new Chart(document.getElementById('cGroups'), {
+        type: 'bar',
+        data: { labels: data.map(d => d[0]), datasets: [{ data: data.map(d => d[1]), backgroundColor: data.map((_, i) => gc(i, .7)), borderColor: data.map((_, i) => gc(i)), borderWidth: 1, borderRadius: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { ...TT, callbacks: { label: c => ` ${c.raw} víctimas` } } }, scales: { x: { grid: { color: 'rgba(26,37,64,.6)' }, ticks: { maxRotation: 38, font: { size: 9 } } }, y: { grid: { color: 'rgba(26,37,64,.6)' }, ticks: { stepSize: 1 } } } }
+      });
+    }
+    function renderSectors() {
+      const data = countBy(filtered, 'sector');
+      document.getElementById('cn-s').textContent = data.length + ' sectores';
+      dc('s');
+      charts.s = new Chart(document.getElementById('cSectors'), {
+        type: 'doughnut',
+        data: { labels: data.map(d => d[0]), datasets: [{ data: data.map(d => d[1]), backgroundColor: data.map((_, i) => gc(i, .75)), borderColor: data.map((_, i) => gc(i)), borderWidth: 1, hoverOffset: 8 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '55%', plugins: { legend: { position: 'right', labels: { font: { size: 10 }, padding: 10, boxWidth: 12 } }, tooltip: { ...TT, callbacks: { label: c => ` ${c.label}: ${c.raw} (${((c.raw / filtered.length) * 100).toFixed(1)}%)` } } } }
+      });
+    }
+    function renderYears() {
+      const ay = [...new Set(RAW.map(d => d.year))].sort();
+      const counts = ay.map(y => filtered.filter(d => d.year === y).length);
+      const mx = Math.max(...counts, 1);
+      document.getElementById('cn-y').textContent = ay[0] + '–' + ay[ay.length - 1];
+      dc('y');
+      charts.y = new Chart(document.getElementById('cYears'), {
+        type: 'line',
+        data: { labels: ay, datasets: [{ data: counts, borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,.08)', borderWidth: 2, fill: true, tension: .35, pointBackgroundColor: counts.map(c => c === mx ? '#ff3c3c' : '#00d4ff'), pointRadius: 5, pointHoverRadius: 8 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { ...TT, callbacks: { label: c => ` ${c.raw} ataques` } } }, scales: { x: { grid: { color: 'rgba(26,37,64,.6)' } }, y: { grid: { color: 'rgba(26,37,64,.6)' }, ticks: { stepSize: 1 } } } }
+      });
+    }
+    function renderMonths() {
+      const MN = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const counts = Array(12).fill(0);
+      filtered.forEach(d => { const m = parseInt(d.date.slice(5, 7)) - 1; if (m >= 0 && m < 12) counts[m]++; });
+      const mx = Math.max(...counts, 1);
+      dc('m');
+      charts.m = new Chart(document.getElementById('cMonths'), {
+        type: 'bar',
+        data: { labels: MN, datasets: [{ data: counts, backgroundColor: counts.map(c => `rgba(0,212,255,${.1 + (c / mx) * .75})`), borderColor: counts.map(c => c === mx ? '#ff3c3c' : '#00d4ff'), borderWidth: 1, borderRadius: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { ...TT, callbacks: { label: c => ` ${c.raw} en ${MN[c.dataIndex]}` } } }, scales: { x: { grid: { color: 'rgba(26,37,64,.6)' } }, y: { grid: { color: 'rgba(26,37,64,.6)' }, ticks: { stepSize: 1 } } } }
+      });
+    }
+    function renderHeatmap() {
+      const MN = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const years = [...new Set(filtered.map(d => d.year))].sort();
+      if (!years.length) { document.getElementById('hmWrap').innerHTML = '<div class="nd">SIN DATOS</div>'; return; }
+      const mat = {};
+      years.forEach(y => mat[y] = Array(12).fill(0));
+      filtered.forEach(d => { const m = parseInt(d.date.slice(5, 7)) - 1; if (mat[d.year] && m >= 0 && m < 12) mat[d.year][m]++; });
+      const mx = Math.max(...Object.values(mat).flat(), 1);
+      let h = `<div class="hmg" style="grid-template-columns:50px repeat(12,1fr)">`;
+      h += '<div class="hmh"></div>' + MN.map(m => `<div class="hmh">${m}</div>`).join('');
+      years.forEach(y => {
+        h += `<div class="hmy">${y}</div>`;
+        for (let m = 0; m < 12; m++) {
+          const v = mat[y][m], r = v / mx;
+          const bg = v === 0 ? 'rgba(255,255,255,.022)' : `rgba(0,212,255,${.08 + r * .86})`;
+          const col = v === 0 ? 'var(--text3)' : (r > .7 ? '#fff' : 'var(--accent)');
+          h += `<div class="hmc" style="background:${bg};color:${col}">${v || ''}<span class="hmt">${y}·${MN[m]}: ${v} ataque${v !== 1 ? 's' : ''}</span></div>`;
+        }
+      });
+      h += '</div>';
+      document.getElementById('hmWrap').innerHTML = h;
+      document.getElementById('hmLeg').innerHTML = [0, .25, .5, .75, 1].map(r => {
+        const bg = r === 0 ? 'rgba(255,255,255,.03)' : `rgba(0,212,255,${.08 + r * .86})`;
+        return `<div class="leg-i"><div class="leg-d" style="background:${bg};border:1px solid rgba(0,212,255,.25)"></div>${r === 0 ? '0' : '≤' + Math.round(r * mx)}</div>`;
+      }).join('');
+    }
+    function renderRankings() {
+      const bar = (id, key, cf) => {
+        const data = countBy(filtered, key).slice(0, 12), mx = data[0]?.[1] || 1;
+        document.getElementById(id).innerHTML = data.map(([lbl, cnt], i) =>
+          `<div class="tr-row"><div class="tr-lbl" title="${lbl}">${lbl}</div><div class="tr-out"><div class="tr-in" style="width:${(cnt / mx * 100).toFixed(1)}%;background:${cf(i, cnt / mx)}"></div></div><div class="tr-n">${cnt}</div></div>`
+        ).join('') || '<div class="nd">SIN DATOS</div>';
+      };
+      bar('rGroups', 'group', (i, r) => gc(i, .42 + r * .58));
+      bar('rSectors', 'sector', (i, r) => `rgba(76,255,145,${.2 + r * .75})`);
+    }
+
+    /* Table */
+    function sortTable(col) { if (sortCol === col) sortDir *= -1; else { sortCol = col; sortDir = -1; } renderTable(); }
+    const PUB = new Set(['Sector Público', 'Salud', 'Educación']);
+    function renderTable() {
+      const sorted = [...filtered].sort((a, b) => { let va = a[sortCol] || '', vb = b[sortCol] || ''; if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toLowerCase(); } return va < vb ? sortDir : va > vb ? -sortDir : 0; });
+      document.getElementById('cn-t').textContent = sorted.length + ' registros';
+      document.getElementById('tbody').innerHTML = sorted.length
+        ? sorted.map(d => `<tr><td class="vn">${d.name}${d.isNew ? '<span class="new-badge">NUEVO</span>' : ''}</td><td><span class="tag tg">${d.group}</span></td><td><span class="tag ${PUB.has(d.sector) ? 'tp' : 'ts'}">${d.sector}</span></td><td class="dc">${d.date}</td><td class="dc">${d.year}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="nd">SIN REGISTROS</td></tr>';
+    }
+  </script>
+</body>
+
+</html>
